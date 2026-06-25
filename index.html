@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASO HCMP – Customer Dashboard</title>
+<style>
+  :root{
+    --navy:#0b1f3a; --blue:#1b54b8; --blue-soft:#e8effb; --sky:#3d8bfd;
+    --ink:#11203a; --mut:#647089; --line:#e3e8f0; --bg:#f5f7fb; --card:#fff;
+    --good:#15924c; --good-bg:#e7f6ee; --bad:#c0392b; --bad-bg:#fbeae8;
+    --warn:#b7791f; --warn-bg:#fdf4e3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  a{color:var(--blue)}
+  .topbar{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50;flex-wrap:wrap}
+  .topbar h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+  .topbar .tag{background:var(--blue);font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600}
+  .topbar .meta{margin-left:auto;font-size:12px;color:#a9b8d4;text-align:right;line-height:1.4}
+  .tabs{display:flex;gap:4px;background:var(--card);padding:0 16px;border-bottom:1px solid var(--line);position:sticky;top:48px;z-index:40;overflow-x:auto}
+  .tab{padding:13px 16px;border:none;background:none;font-size:13.5px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+  .wrap{padding:18px 20px;max-width:1500px;margin:0 auto}
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .month-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .month-row label{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  .chip{padding:6px 14px;border:1px solid var(--line);background:#fff;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mut)}
+  .chip.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .filters .fcell label{display:block;font-size:11px;color:var(--mut);font-weight:600;margin-bottom:3px}
+  select,input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff;color:var(--ink)}
+  .fbtns{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+  .btn{padding:7px 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+  .btn.ghost{background:#fff;color:var(--blue)}
+  .count{font-size:12.5px;color:var(--mut);margin-left:auto}
+  /* KPI cards */
+  .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+  .kcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .kcard .klabel{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kcard .kval{font-size:30px;font-weight:700;margin:6px 0 2px;color:var(--navy)}
+  .kcard .ksub{font-size:12px;color:var(--mut)}
+  .kcard .bar{height:6px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}
+  .kcard .bar>span{display:block;height:100%;background:var(--blue)}
+  .kcard.accent{border-left:4px solid var(--blue)}
+  .section-title{font-size:13px;font-weight:700;color:var(--navy);margin:22px 0 10px;text-transform:uppercase;letter-spacing:.5px}
+  /* tables */
+  .tablecard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tscroll{overflow:auto;max-height:65vh}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th{position:sticky;top:0;background:#f0f4fb;text-align:left;padding:9px 10px;font-weight:700;color:var(--navy);border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+  th:hover{background:#e4ecfa}
+  td{padding:8px 10px;border-bottom:1px solid #f0f2f6;white-space:nowrap}
+  tr:hover td{background:#f8fafd}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+  .p-good{background:var(--good-bg);color:var(--good)} .p-bad{background:var(--bad-bg);color:var(--bad)}
+  .p-warn{background:var(--warn-bg);color:var(--warn)}
+  .agg-table th,.agg-table td{cursor:default}
+  /* outlet lookup */
+  .lookup{display:grid;grid-template-columns:340px 1fr;gap:18px}
+  @media(max-width:820px){.lookup{grid-template-columns:1fr}}
+  .resultlist{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:70vh;overflow:auto}
+  .ritem{padding:11px 14px;border-bottom:1px solid #f0f2f6;cursor:pointer}
+  .ritem:hover{background:var(--blue-soft)}
+  .ritem.sel{background:var(--blue-soft);border-left:3px solid var(--blue)}
+  .ritem .rn{font-weight:700;color:var(--navy);font-size:13px}
+  .ritem .rc{font-size:11.5px;color:var(--mut)}
+  .detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:300px}
+  .detail h2{margin:0 0 2px;font-size:18px;color:var(--navy)}
+  .detail .sub{color:var(--mut);font-size:13px;margin-bottom:16px}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:18px}
+  .dcell{background:#fff;padding:9px 11px}
+  .dcell .dl{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+  .dcell .dv{font-size:13.5px;font-weight:600;color:var(--ink);margin-top:2px}
+  .mtable{width:100%;font-size:12.5px;border-collapse:collapse;margin-top:6px}
+  .mtable th{position:static;background:#f0f4fb;cursor:default}
+  .empty{padding:60px 20px;text-align:center;color:var(--mut)}
+  .loader{padding:80px 20px;text-align:center;color:var(--mut);font-size:15px}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 16px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hint{font-size:11.5px;color:var(--mut);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>ASO HCMP</h1><span class="tag">Customer Dashboard</span>
+  <div class="meta" id="meta">đang tải…</div>
+</div>
+<div class="tabs">
+  <button class="tab active" data-view="kpi">📊 Tổng hợp KPI</button>
+  <button class="tab" data-view="list">📋 Danh sách outlet</button>
+  <button class="tab" data-view="lookup">🔍 Tra cứu outlet</button>
+</div>
+<div class="wrap" id="app"><div class="loader"><div class="spin"></div>Đang tải dữ liệu khách hàng…</div></div>
+
+<script>
+const STATE={meta:null,headers:[],rows:[],idx:{},month:null,view:'kpi',sortCol:null,sortDir:1};
+const $=s=>document.querySelector(s);
+
+// native gzip decompression (no external library)
+async function gunzip(arrayBuffer){
+  if('DecompressionStream' in window){
+    const ds=new DecompressionStream('gzip');
+    const stream=new Blob([arrayBuffer]).stream().pipeThrough(ds);
+    return await new Response(stream).text();
+  }
+  throw new Error('Trình duyệt quá cũ, vui lòng dùng Chrome/Edge/Firefox bản mới.');
+}
+
+// ---------- LOAD ----------
+async function load(){
+  try{
+    const meta=await (await fetch('data/meta.json?_='+Date.now())).json();
+    STATE.meta=meta; STATE.headers=meta.headers;
+    STATE.idx=Object.fromEntries(meta.headers.map((h,i)=>[h,i]));
+    const buf=await (await fetch('data/data.json.gz?_='+Date.now())).arrayBuffer();
+    const txt=await gunzip(buf);
+    const data=JSON.parse(txt);
+    STATE.rows=data.rows;
+    STATE.month=meta.months[meta.months.length-1]||null;
+    $('#meta').innerHTML=`Cập nhật: <b>${meta.updated_at}</b><br>${meta.n_rows.toLocaleString('vi')} outlet · ${meta.source_file}`;
+    bindTabs(); render();
+  }catch(e){
+    $('#app').innerHTML='<div class="empty">Không tải được dữ liệu.<br><span class="hint">Kiểm tra đã có file data/data.json.gz và data/meta.json chưa.</span><br><small>'+e+'</small></div>';
+  }
+}
+function bindTabs(){
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); STATE.view=t.dataset.view; STATE.sortCol=null; render();
+  });
+}
+
+// ---------- HELPERS ----------
+const g=(row,col)=>{const i=STATE.idx[col];return i==null?'':row[i];};
+const num=v=>{const n=typeof v==='number'?v:parseFloat(String(v).replace(/[, ]/g,''));return isNaN(n)?0:n;};
+function mcol(prefix,suffix){ // find a month-specific column header
+  const mon=STATE.month; if(!mon)return null;
+  const[mm,yy]=mon.split("'");
+  for(const h of STATE.headers){
+    if(prefix&&!h.includes(prefix))continue;
+    if(h.includes(mm)&&h.includes(yy))return h;
+  }
+  return null;
+}
+// display-result columns use "tháng X.YY" naming -> map month index
+const MONIDX={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function dispCol(keyword){
+  const mon=STATE.month; if(!mon)return null;
+  const mi=MONIDX[mon.split("'")[0]];
+  for(const h of STATE.headers){
+    if(h.includes('Kết quả trưng bày')&&h.toLowerCase().includes(keyword.toLowerCase())&&h.includes('tháng '+mi+'.'))return h;
+  }
+  return null;
+}
+
+// current month metric columns
+function cols(){
+  return {
+    reg:  mcol('Đăng ký LRB'),
+    tgt:  mcol('Target'),
+    dat:  mcol('Đạt LRB'),
+    lrb:  STATE.headers.find(h=>h===`${STATE.month} - LRB`),
+    aqua: STATE.headers.find(h=>h===`${STATE.month} - LRB - AQUA`),
+    tea:  STATE.headers.find(h=>h===`${STATE.month} - Tea`),
+  };
+}
+
+// ---------- FILTERS ----------
+const ACTIVE={};
+function filterBar(extraSearch){
+  const m=STATE.meta;
+  let chips=m.months.map(mo=>`<span class="chip ${mo===STATE.month?'active':''}" onclick="setMonth('${mo}')">${mo}</span>`).join('');
+  let cells=m.filter_cols.filter(c=>m.filters[c]&&m.filters[c].length).map(c=>{
+    const opts=['<option value="">— Tất cả —</option>'].concat(m.filters[c].map(v=>`<option ${ACTIVE[c]===v?'selected':''}>${esc(v)}</option>`)).join('');
+    return `<div class="fcell"><label>${esc(c)}</label><select onchange="setFilter('${esc(c)}',this.value)">${opts}</select></div>`;
+  }).join('');
+  const sBox=extraSearch?`<div class="fcell"><label>Tìm outlet (tên/mã)</label><input type="search" id="qsearch" placeholder="VD: Thủy Tiên hoặc CT00..." oninput="render()" value="${esc(window._q||'')}"></div>`:'';
+  return `<div class="controls">
+    <div class="month-row"><label>Tháng</label>${chips}</div>
+    <div class="filters">${sBox}${cells}</div>
+    <div class="fbtns"><button class="btn ghost" onclick="clearFilters()">Xóa lọc</button>
+      <span class="count" id="cnt"></span></div>
+  </div>`;
+}
+window.setMonth=mo=>{STATE.month=mo;render();};
+window.setFilter=(c,v)=>{if(v)ACTIVE[c]=v;else delete ACTIVE[c];render();};
+window.clearFilters=()=>{Object.keys(ACTIVE).forEach(k=>delete ACTIVE[k]);window._q='';render();};
+function applyFilters(rows){
+  return rows.filter(r=>{
+    for(const c in ACTIVE){if(String(g(r,c))!==ACTIVE[c])return false;}
+    return true;
+  });
+}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+// ---------- RENDER ----------
+function render(){
+  if(STATE.view==='kpi')renderKPI();
+  else if(STATE.view==='list')renderList();
+  else renderLookup();
+}
+
+function renderKPI(){
+  const c=cols(); const rows=applyFilters(STATE.rows);
+  let nReg=0,nTgt=0,sumTgt=0,nDat=0,sLrb=0,sAqua=0,sTea=0,nFridge=0,nEframe=0;
+  const eIdx=STATE.idx['Hoàn thành ký E-Frame'], frIdx=STATE.idx['CCTB Tủ lạnh (VC)'];
+  rows.forEach(r=>{
+    if(c.reg&&String(g(r,c.reg)).trim()&&String(g(r,c.reg)).trim()!=='0')nReg++;
+    const t=num(g(r,c.tgt)); if(t>0){nTgt++;sumTgt+=t;}
+    if(num(g(r,c.dat))>=1)nDat++;
+    sLrb+=num(g(r,c.lrb)); sAqua+=num(g(r,c.aqua)); sTea+=num(g(r,c.tea));
+    if(frIdx!=null&&num(r[frIdx])>=1)nFridge++;
+    if(eIdx!=null&&String(r[eIdx]).trim()==='Đạt')nEframe++;
+  });
+  const N=rows.length;
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const card=(label,val,sub,barPct,accent)=>`<div class="kcard ${accent?'accent':''}">
+    <div class="klabel">${label}</div><div class="kval">${val}</div>
+    <div class="ksub">${sub}</div>${barPct!=null?`<div class="bar"><span style="width:${Math.min(barPct,100)}%"></span></div>`:''}</div>`;
+
+  const html=filterBar(false)+
+    `<div class="section-title">Tháng ${STATE.month} · ${N.toLocaleString('vi')} outlet (sau lọc)</div>
+    <div class="kgrid">
+      ${card('Đạt chỉ tiêu LRB',`${pct(nDat,nTgt)}%`,`${nDat.toLocaleString('vi')} / ${nTgt.toLocaleString('vi')} outlet có target đã đạt`,pct(nDat,nTgt),true)}
+      ${card('Outlet đăng ký trưng bày',nReg.toLocaleString('vi'),`${pct(nReg,N)}% trên tổng outlet`,pct(nReg,N))}
+      ${card('Hoàn thành ký E-Frame',nEframe.toLocaleString('vi'),`${pct(nEframe,N)}% outlet đã ký`,pct(nEframe,N))}
+      ${card('Outlet có tủ lạnh (VC)',nFridge.toLocaleString('vi'),`${pct(nFridge,N)}% độ phủ tủ lạnh`,pct(nFridge,N))}
+    </div>
+    <div class="section-title">Sản lượng (theo đơn vị trong file)</div>
+    <div class="kgrid">
+      ${card('LRB',Math.round(sLrb).toLocaleString('vi'),'Tổng sản lượng LRB')}
+      ${card('Aquafina',Math.round(sAqua).toLocaleString('vi'),'Tổng sản lượng AQUA')}
+      ${card('Tea',Math.round(sTea).toLocaleString('vi'),'Tổng sản lượng Trà')}
+    </div>`+
+    aggBlock(rows,c);
+  $('#app').innerHTML=html;
+  $('#cnt').textContent=`${N.toLocaleString('vi')} dòng`;
+}
+
+function aggBlock(rows,c){
+  // breakdown by Tên SS: target / đạt / %ht
+  const by={};
+  rows.forEach(r=>{
+    const k=g(r,'Tên SS')||'(trống)';
+    by[k]=by[k]||{n:0,tgt:0,dat:0,lrb:0};
+    by[k].n++; if(num(g(r,c.tgt))>0)by[k].tgt++; if(num(g(r,c.dat))>=1)by[k].dat++;
+    by[k].lrb+=num(g(r,c.lrb));
+  });
+  const arr=Object.entries(by).map(([k,v])=>({k,...v,pct:v.tgt?Math.round(v.dat/v.tgt*100):0}))
+    .sort((a,b)=>b.n-a.n);
+  const tr=arr.map(x=>`<tr><td>${esc(x.k)}</td><td class="num">${x.n.toLocaleString('vi')}</td>
+    <td class="num">${x.tgt.toLocaleString('vi')}</td><td class="num">${x.dat.toLocaleString('vi')}</td>
+    <td class="num">${pillPct(x.pct)}</td><td class="num">${Math.round(x.lrb).toLocaleString('vi')}</td></tr>`).join('');
+  return `<div class="section-title">Theo Sales Supervisor (Tên SS)</div>
+    <div class="tablecard"><div class="tscroll"><table class="agg-table">
+    <thead><tr><th>Tên SS</th><th class="num">Outlet</th><th class="num">Có target</th><th class="num">Đạt LRB</th><th class="num">% Hoàn thành</th><th class="num">SL LRB</th></tr></thead>
+    <tbody>${tr}</tbody></table></div></div>`;
+}
+function pillPct(p){const cls=p>=100?'p-good':p>=70?'p-warn':'p-bad';return `<span class="pill ${cls}">${p}%</span>`;}
+
+// ----- LIST VIEW -----
+const LISTCOLS=['Group','Tên SS','DisName','OutletCode','OutletName','RouteName','OutletChannel','OutletTypeDetail','Segment'];
+function renderList(){
+  const c=cols(); let rows=applyFilters(STATE.rows);
+  const q=(window._q||'').toLowerCase().trim();
+  if(q)rows=rows.filter(r=>String(g(r,'OutletName')).toLowerCase().includes(q)||String(g(r,'OutletCode')).toLowerCase().includes(q));
+  const dynCols=[['Target',c.tgt],['Đạt',c.dat],['LRB',c.lrb],['AQUA',c.aqua],['Tea',c.tea]];
+  const showRows=rows.slice(0,1000);
+  const head=LISTCOLS.map((h,i)=>`<th onclick="sortList(${i})">${esc(h)}</th>`).join('')
+    +dynCols.map((d,i)=>`<th class="num" onclick="sortList(${LISTCOLS.length+i})">${d[0]}</th>`).join('');
+  const body=showRows.map(r=>{
+    const dyn=dynCols.map(d=>{
+      if(d[0]==='Đạt'){const v=num(g(r,d[1]));return `<td class="num">${v>=1?'<span class="pill p-good">✓</span>':'<span class="pill p-bad">–</span>'}</td>`;}
+      const v=g(r,d[1]); return `<td class="num">${v===''||v==null?'':esc(typeof v==='number'?v.toLocaleString('vi'):v)}</td>`;
+    }).join('');
+    return '<tr>'+LISTCOLS.map(h=>`<td>${esc(g(r,h))}</td>`).join('')+dyn+'</tr>';
+  }).join('');
+  $('#app').innerHTML=filterBar(true)+
+    `<div class="tablecard"><div class="tscroll"><table id="ltable">
+      <thead><tr>${head}</tr></thead><tbody>${body||'<tr><td colspan="14" class="empty">Không có outlet khớp bộ lọc.</td></tr>'}</tbody>
+    </table></div></div>
+    ${rows.length>1000?`<div class="hint" style="margin-top:8px">Hiển thị 1.000 / ${rows.length.toLocaleString('vi')} dòng đầu. Hãy lọc thêm để thu hẹp.</div>`:''}`;
+  $('#cnt').textContent=`${rows.length.toLocaleString('vi')} outlet`;
+  window._listRows=rows; window._dynCols=dynCols;
+}
+window.sortList=ci=>{
+  const dir=STATE.sortCol===ci?-STATE.sortDir:1; STATE.sortCol=ci;STATE.sortDir=dir;
+  const allCols=LISTCOLS.concat(window._dynCols.map(d=>d[1]));
+  const col=allCols[ci]; const isNum=ci>=LISTCOLS.length;
+  window._listRows.sort((a,b)=>{
+    let x=g(a,col),y=g(b,col);
+    if(isNum){x=num(x);y=num(y);return(x-y)*dir;}
+    return String(x).localeCompare(String(y),'vi')*dir;
+  });
+  // re-render body only
+  renderListBody();
+};
+function renderListBody(){
+  const dynCols=window._dynCols;
+  const body=window._listRows.slice(0,1000).map(r=>{
+    const dyn=dynCols.map(d=>{
+      if(d[0]==='Đạt'){const v=num(g(r,d[1]));return `<td class="num">${v>=1?'<span class="pill p-good">✓</span>':'<span class="pill p-bad">–</span>'}</td>`;}
+      const v=g(r,d[1]); return `<td class="num">${v===''||v==null?'':esc(typeof v==='number'?v.toLocaleString('vi'):v)}</td>`;
+    }).join('');
+    return '<tr>'+LISTCOLS.map(h=>`<td>${esc(g(r,h))}</td>`).join('')+dyn+'</tr>';
+  }).join('');
+  const tb=document.querySelector('#ltable tbody'); if(tb)tb.innerHTML=body;
+}
+
+// ----- LOOKUP VIEW -----
+let _selIdx=null;
+function renderLookup(){
+  $('#app').innerHTML=`<div class="controls"><div class="filters">
+    <div class="fcell" style="grid-column:1/-1"><label>Tìm outlet theo Tên hoặc Mã (OutletCode)</label>
+    <input type="search" id="lq" placeholder="Nhập tên cửa hàng hoặc mã CT00..." oninput="lookupSearch()" value="${esc(window._lq||'')}"></div>
+  </div><div class="hint">Gõ tối thiểu 2 ký tự. Hiển thị tối đa 200 kết quả.</div></div>
+  <div class="lookup"><div class="resultlist" id="rlist"><div class="empty">Nhập từ khóa để tìm outlet.</div></div>
+  <div class="detail" id="rdetail"><div class="empty">Chọn một outlet để xem chi tiết theo từng tháng.</div></div></div>`;
+  if(window._lq)lookupSearch();
+}
+window.lookupSearch=()=>{
+  const q=($('#lq').value||'').toLowerCase().trim(); window._lq=$('#lq').value;
+  if(q.length<2){$('#rlist').innerHTML='<div class="empty">Nhập tối thiểu 2 ký tự.</div>';return;}
+  const res=[];
+  for(let i=0;i<STATE.rows.length&&res.length<200;i++){
+    const r=STATE.rows[i];
+    if(String(g(r,'OutletName')).toLowerCase().includes(q)||String(g(r,'OutletCode')).toLowerCase().includes(q))res.push(i);
+  }
+  $('#rlist').innerHTML=res.length?res.map(i=>{
+    const r=STATE.rows[i];
+    return `<div class="ritem ${i===_selIdx?'sel':''}" onclick="selOutlet(${i})">
+      <div class="rn">${esc(g(r,'OutletName'))}</div>
+      <div class="rc">${esc(g(r,'OutletCode'))} · ${esc(g(r,'DisName'))} · ${esc(g(r,'Tên SS'))}</div></div>`;
+  }).join(''):'<div class="empty">Không tìm thấy outlet.</div>';
+};
+window.selOutlet=i=>{
+  _selIdx=i; document.querySelectorAll('.ritem').forEach(e=>e.classList.remove('sel'));
+  event.currentTarget.classList.add('sel');
+  const r=STATE.rows[i];
+  const info=['OutletCode','OutletName','DisName','Tên SS','RouteName','RouteType','OutletChannel','OutletTypeDetail','UrbanRural','Segment','Phan Loai KH chi tiet','Thứ'];
+  const dcells=info.map(k=>`<div class="dcell"><div class="dl">${esc(k)}</div><div class="dv">${esc(g(r,k))||'—'}</div></div>`).join('');
+  // month-by-month metric table
+  const months=STATE.meta.months;
+  const metricDefs=[
+    ['Đăng ký LRB',m=>findMonthCol('Đăng ký LRB',m)],
+    ['Target',m=>findMonthCol('Target',m)],
+    ['Đạt LRB',m=>findMonthCol('Đạt LRB',m)],
+    ['SL LRB',m=>`${m} - LRB`],
+    ['SL Aquafina',m=>`${m} - LRB - AQUA`],
+    ['SL Tea',m=>`${m} - Tea`],
+  ];
+  const mhead='<th>Chỉ số</th>'+months.map(m=>`<th class="num">${m}</th>`).join('');
+  const mbody=metricDefs.map(([label,fn])=>{
+    const tds=months.map(m=>{
+      const col=fn(m); const v=col?g(r,col):'';
+      if(label==='Đạt LRB'){const n=num(v);return `<td class="num">${n>=1?'<span class="pill p-good">✓</span>':'<span class="pill p-bad">–</span>'}</td>`;}
+      return `<td class="num">${v===''||v==null?'—':esc(typeof v==='number'?v.toLocaleString('vi'):v)}</td>`;
+    }).join('');
+    return `<tr><td><b>${label}</b></td>${tds}</tr>`;
+  }).join('');
+  // assets / display
+  const assets=['CCTB Tủ lạnh (VC)','CCTB kệ CVS','CCTB Kệ Trà','CCTB Kệ Aquafina','Hoàn thành ký E-Frame','Ngày ký E-Frame'];
+  const acells=assets.filter(k=>STATE.idx[k]!=null).map(k=>`<div class="dcell"><div class="dl">${esc(k)}</div><div class="dv">${esc(g(r,k))||'—'}</div></div>`).join('');
+  $('#rdetail').innerHTML=`<h2>${esc(g(r,'OutletName'))}</h2>
+    <div class="sub">${esc(g(r,'OutletCode'))} · ${esc(g(r,'Group'))}</div>
+    <div class="dgrid">${dcells}</div>
+    <div class="section-title" style="margin-top:0">Chỉ số theo tháng</div>
+    <table class="mtable"><thead><tr>${mhead}</tr></thead><tbody>${mbody}</tbody></table>
+    <div class="section-title">Trang thiết bị & E-Frame</div>
+    <div class="dgrid">${acells}</div>`;
+};
+function findMonthCol(prefix,mon){
+  const[mm,yy]=mon.split("'");
+  for(const h of STATE.headers){if(h.includes(prefix)&&h.includes(mm)&&h.includes(yy))return h;}
+  return null;
+}
+load();
+</script>
+</body>
+</html>
